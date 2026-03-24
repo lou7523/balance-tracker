@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balance Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent-green: #00e5a0;
+    --accent-red: #ff4d6d;
+    --accent-blue: #4d9fff;
+    --text: #e8e8f0;
+    --text-muted: #6a6a8a;
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,160,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(77,159,255,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  header {
+    padding: 16px 0 32px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--text-muted) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Balance Card */
+  .balance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .balance-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-green), transparent);
+    opacity: 0.5;
+  }
+
+  .balance-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .balance-amount {
+    font-family: 'Syne', sans-serif;
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    transition: color 0.4s ease;
+  }
+
+  .balance-amount.positive { color: var(--accent-green); }
+  .balance-amount.negative { color: var(--accent-red); }
+  .balance-amount.neutral { color: var(--text); }
+
+  .balance-meta {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .balance-meta .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    animation: pulse 2s infinite;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .stat-card.expenses { border-left: 2px solid var(--accent-red); }
+  .stat-card.assets { border-left: 2px solid var(--accent-green); }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .stat-card.expenses .stat-value { color: var(--accent-red); }
+  .stat-card.assets .stat-value { color: var(--accent-green); }
+
+  /* Section */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title .icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .icon-red { background: rgba(255,77,109,0.12); }
+  .icon-green { background: rgba(0,229,160,0.12); }
+
+  /* Entry rows */
+  .entries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .entries-list::-webkit-scrollbar { width: 4px; }
+  .entries-list::-webkit-scrollbar-track { background: transparent; }
+  .entries-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .entry-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    animation: slideIn 0.3s ease both;
+  }
+
+  .entry-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .entry-input:focus { border-color: var(--accent-blue); }
+  .entry-input::placeholder { color: var(--text-muted); }
+
+  .entry-label-input {
+    flex: 1.4;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .entry-label-input:focus { border-color: var(--accent-blue); }
+  .entry-label-input::placeholder { color: var(--text-muted); }
+
+  .remove-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .remove-btn:hover { background: rgba(255,77,109,0.12); color: var(--accent-red); border-color: var(--accent-red); }
+
+  .add-btn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .add-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(77,159,255,0.05); }
+
+  /* Submit */
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: var(--radius);
+    border: none;
+    background: linear-gradient(135deg, var(--accent-green), #00b87a);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,229,160,0.25); }
+  .submit-btn:active { transform: translateY(0); }
+
+  /* History */
+  .history-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-top: 16px;
+    animation: fadeUp 0.6s 0.5s ease both;
+  }
+
+  .history-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    color: var(--text-muted);
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .history-item:last-child { border-bottom: none; }
+
+  .history-date { color: var(--text-muted); }
+  .history-balance { font-family: 'Syne', sans-serif; font-weight: 700; }
+  .history-balance.pos { color: var(--accent-green); }
+  .history-balance.neg { color: var(--accent-red); }
+
+  .history-delta { font-size: 11px; }
+  .history-delta.pos { color: var(--accent-green); }
+  .history-delta.neg { color: var(--accent-red); }
+
+  .empty-history {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 20px 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--accent-green);
+    border-radius: 12px;
+    padding: 14px 24px;
+    font-size: 13px;
+    color: var(--accent-green);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Reset balance section */
+  .reset-section {
+    margin-top: 8px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .balance-edit-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .balance-edit-input:focus { border-color: var(--accent-blue); }
+  .balance-edit-input::placeholder { color: var(--text-muted); }
+
+  .set-btn {
+    padding: 11px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--accent-blue);
+    background: rgba(77,159,255,0.08);
+    color: var(--accent-blue);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .set-btn:hover { background: rgba(77,159,255,0.18); }
+
+  /* Animations */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">Finance</div>
+    <h1>Balance Tracker</h1>
+  </header>
+
+  <!-- Balance Card -->
+  <div class="balance-card">
+    <div class="balance-label">Current Balance</div>
+    <div class="balance-amount neutral" id="balanceDisplay">€0.00</div>
+    <div class="balance-meta">
+      <div class="dot"></div>
+      <span id="lastUpdated">Never updated</span>
+    </div>
+    <div class="reset-section" style="margin-top:16px;">
+      <input class="balance-edit-input" type="number" id="manualBalance" placeholder="Set balance manually..." step="0.01">
+      <button class="set-btn" onclick="setManualBalance()">SET</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card expenses">
+      <div class="stat-label">Expenses</div>
+      <div class="stat-value" id="totalExpenses">€0.00</div>
+    </div>
+    <div class="stat-card assets">
+      <div class="stat-label">Assets</div>
+      <div class="stat-value" id="totalAssets">€0.00</div>
+    </div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="section">
+    <div class="section-title">
+      <span class="icon icon-red">↓</span>
+      Expenses
+    </div>
+    <div class="entries-list" id="expensesList"></div>
+    <button class="add-btn" onclick="addEntry('expense')">+ ADD EXPENSE</button>
+  </div>
+
+  <!-- Assets -->
+  <div class="section">
+    <div class="section-title">
+      <span class="icon icon-green">↑</span>
+      Assets / Income
+    </div>
+    <div class="entries-list" id="assetsList"></div>
+    <button class="add-btn" onclick="addEntry('asset')">+ ADD ASSET</button>
+  </div>
+
+  <!-- Submit -->
+  <button class="submit-btn" onclick="updateBalance()">UPDATE BALANCE</button>
+
+  <!-- History -->
+  <div class="history-section">
+    <div class="history-title">HISTORY</div>
+    <div id="historyList"><div class="empty-history">No updates yet</div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let state = {
+    balance: 0,
+    lastUpdated: null,
+    history: []
+  };
+
+  // Load from localStorage
+  function loadState() {
+    const saved = localStorage.getItem('balanceTracker');
+    if (saved) {
+      state = JSON.parse(saved);
+      renderBalance();
+      renderHistory();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem('balanceTracker', JSON.stringify(state));
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-PT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+
+  function formatMoney(val) {
+    return (val >= 0 ? '€' : '-€') + Math.abs(val).toFixed(2);
+  }
+
+  function renderBalance() {
+    const el = document.getElementById('balanceDisplay');
+    el.textContent = formatMoney(state.balance);
+    el.className = 'balance-amount ' + (state.balance > 0 ? 'positive' : state.balance < 0 ? 'negative' : 'neutral');
+    document.getElementById('lastUpdated').textContent = state.lastUpdated
+      ? 'Last updated: ' + formatDate(state.lastUpdated)
+      : 'Never updated';
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    if (!state.history.length) {
+      list.innerHTML = '<div class="empty-history">No updates yet</div>';
+      return;
+    }
+    list.innerHTML = [...state.history].reverse().map((h, i) => {
+      const delta = h.delta >= 0 ? '+' + formatMoney(h.delta) : formatMoney(h.delta);
+      return `
+        <div class="history-item">
+          <div>
+            <div class="history-date">${formatDate(h.date)}</div>
+            <div class="history-delta ${h.delta >= 0 ? 'pos' : 'neg'}">${delta}</div>
+          </div>
+          <div class="history-balance ${h.balance >= 0 ? 'pos' : 'neg'}">${formatMoney(h.balance)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function addEntry(type) {
+    const listId = type === 'expense' ? 'expensesList' : 'assetsList';
+    const list = document.getElementById(listId);
+    const row = document.createElement('div');
+    row.className = 'entry-row';
+    row.innerHTML = `
+      <input class="entry-label-input" type="text" placeholder="Description..." />
+      <input class="entry-input" type="number" placeholder="0.00" step="0.01" min="0" />
+      <button class="remove-btn" onclick="this.parentElement.remove(); recalcPreview()">×</button>`;
+    list.appendChild(row);
+    row.querySelector('.entry-input').addEventListener('input', recalcPreview);
+    row.querySelector('.entry-input').focus();
+    recalcPreview();
+  }
+
+  function recalcPreview() {
+    let sumExp = 0, sumAsset = 0;
+    document.querySelectorAll('#expensesList .entry-input').forEach(i => sumExp += parseFloat(i.value) || 0);
+    document.querySelectorAll('#assetsList .entry-input').forEach(i => sumAsset += parseFloat(i.value) || 0);
+    document.getElementById('totalExpenses').textContent = formatMoney(sumExp);
+    document.getElementById('totalAssets').textContent = formatMoney(sumAsset);
+  }
+
+  function updateBalance() {
+    let sumExp = 0, sumAsset = 0;
+    document.querySelectorAll('#expensesList .entry-input').forEach(i => sumExp += parseFloat(i.value) || 0);
+    document.querySelectorAll('#assetsList .entry-input').forEach(i => sumAsset += parseFloat(i.value) || 0);
+
+    if (sumExp === 0 && sumAsset === 0) { showToast('Add at least one value!'); return; }
+
+    const delta = sumAsset - sumExp;
+    const oldBalance = state.balance;
+    state.balance = oldBalance + delta;
+    state.lastUpdated = new Date().toISOString();
+    state.history.push({ date: state.lastUpdated, balance: state.balance, delta });
+
+    saveState();
+    renderBalance();
+    renderHistory();
+
+    // Clear entries
+    document.getElementById('expensesList').innerHTML = '';
+    document.getElementById('assetsList').innerHTML = '';
+    document.getElementById('totalExpenses').textContent = '€0.00';
+    document.getElementById('totalAssets').textContent = '€0.00';
+
+    showToast('Balance updated! ' + (delta >= 0 ? '+' : '') + formatMoney(delta));
+  }
+
+  function setManualBalance() {
+    const val = parseFloat(document.getElementById('manualBalance').value);
+    if (isNaN(val)) { showToast('Enter a valid number'); return; }
+    const delta = val - state.balance;
+    state.balance = val;
+    state.lastUpdated = new Date().toISOString();
+    state.history.push({ date: state.lastUpdated, balance: state.balance, delta, manual: true });
+    document.getElementById('manualBalance').value = '';
+    saveState();
+    renderBalance();
+    renderHistory();
+    showToast('Balance set to ' + formatMoney(val));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  loadState();
+</script>
+</body>
+</html>
